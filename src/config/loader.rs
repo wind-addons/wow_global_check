@@ -41,10 +41,44 @@ use super::{Config, ConfigFile};
 /// # Ok::<(), wow_global_check::WowGlobalCheckError>(())
 /// ```
 pub fn load_config<P: AsRef<Path>>(path: P) -> Result<Config> {
+    load_config_with_quiet(path, false)
+}
+
+/// Load configuration from a YAML file with optional quiet mode
+/// 
+/// This function loads configuration from a YAML file and merges it with
+/// default values. If the file doesn't exist, it returns the default
+/// configuration. In quiet mode, it suppresses the "not found" message.
+/// 
+/// # Arguments
+/// 
+/// * `path` - Path to the configuration file
+/// * `quiet` - Whether to suppress informational messages
+/// 
+/// # Returns
+/// 
+/// A `Config` struct with the loaded configuration, or an error if
+/// the file exists but cannot be parsed.
+/// 
+/// # Examples
+/// 
+/// ```rust,no_run
+/// use wow_global_check::config::load_config_with_quiet;
+/// 
+/// // Load with messages
+/// let config = load_config_with_quiet("config.yaml", false)?;
+/// 
+/// // Load quietly (for JSON mode)
+/// let config = load_config_with_quiet("config.yaml", true)?;
+/// # Ok::<(), wow_global_check::WowGlobalCheckError>(())
+/// ```
+pub fn load_config_with_quiet<P: AsRef<Path>>(path: P, quiet: bool) -> Result<Config> {
     let path = path.as_ref();
     
     if !path.exists() {
-        println!("⚙️  Config file '{}' not found, using defaults", path.display());
+        if !quiet {
+            println!("⚙️  Config file '{}' not found, using defaults", path.display());
+        }
         return Ok(Config::default());
     }
 

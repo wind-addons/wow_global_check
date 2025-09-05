@@ -258,7 +258,7 @@ where
 #[macro_export]
 macro_rules! print_success {
     ($($arg:tt)*) => {
-        $crate::output::with_output_formatter(|formatter| {
+        $crate::output::formatter::with_output_formatter(|formatter| {
             if let Err(e) = formatter.success(&format!($($arg)*)) {
                 eprintln!("Output error: {}", e);
             }
@@ -269,7 +269,7 @@ macro_rules! print_success {
 #[macro_export]
 macro_rules! print_error {
     ($($arg:tt)*) => {
-        $crate::output::with_output_formatter(|formatter| {
+        $crate::output::formatter::with_output_formatter(|formatter| {
             if let Err(e) = formatter.error(&format!($($arg)*)) {
                 eprintln!("Output error: {}", e);
             }
@@ -280,7 +280,7 @@ macro_rules! print_error {
 #[macro_export]
 macro_rules! print_warning {
     ($($arg:tt)*) => {
-        $crate::output::with_output_formatter(|formatter| {
+        $crate::output::formatter::with_output_formatter(|formatter| {
             if let Err(e) = formatter.warning(&format!($($arg)*)) {
                 eprintln!("Output error: {}", e);
             }
@@ -291,7 +291,7 @@ macro_rules! print_warning {
 #[macro_export]
 macro_rules! print_info {
     ($($arg:tt)*) => {
-        $crate::output::with_output_formatter(|formatter| {
+        $crate::output::formatter::with_output_formatter(|formatter| {
             if let Err(e) = formatter.info(&format!($($arg)*)) {
                 eprintln!("Output error: {}", e);
             }
@@ -302,7 +302,7 @@ macro_rules! print_info {
 #[macro_export]
 macro_rules! print_header {
     ($($arg:tt)*) => {
-        $crate::output::with_output_formatter(|formatter| {
+        $crate::output::formatter::with_output_formatter(|formatter| {
             if let Err(e) = formatter.header(&format!($($arg)*)) {
                 eprintln!("Output error: {}", e);
             }
@@ -313,9 +313,11 @@ macro_rules! print_header {
 #[macro_export]
 macro_rules! print_tip {
     ($($arg:tt)*) => {
-        if let Err(e) = $crate::output::get_output_formatter().tip(&format!($($arg)*)) {
-            eprintln!("Output error: {}", e);
-        }
+        $crate::output::formatter::with_output_formatter(|formatter| {
+            if let Err(e) = formatter.tip(&format!($($arg)*)) {
+                eprintln!("Output error: {}", e);
+            }
+        });
     };
 }
 

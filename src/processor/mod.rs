@@ -47,6 +47,7 @@ pub use progress::{ProgressReporter, ConsoleProgressReporter, QuietProgressRepor
 pub struct ProcessingPipeline {
     config: Arc<Config>,
     progress_reporter: Box<dyn ProgressReporter>,
+    quiet: bool,
 }
 
 impl ProcessingPipeline {
@@ -73,6 +74,7 @@ impl ProcessingPipeline {
         Self {
             config: Arc::new(config),
             progress_reporter,
+            quiet: false,
         }
     }
 
@@ -99,6 +101,7 @@ impl ProcessingPipeline {
         Self {
             config: Arc::new(config),
             progress_reporter,
+            quiet: false,
         }
     }
 
@@ -124,6 +127,7 @@ impl ProcessingPipeline {
         Self {
             config: Arc::new(config),
             progress_reporter,
+            quiet: true,
         }
     }
 
@@ -175,11 +179,15 @@ impl ProcessingPipeline {
         let files = self.discover_files()?;
         
         if files.is_empty() {
-            println!("🔍 No Lua files found to process");
+            if !self.quiet {
+                println!("🔍 No Lua files found to process");
+            }
             return Ok(Vec::new());
         }
 
-        println!("📁 Found {} Lua files to analyze", files.len());
+        if !self.quiet {
+            println!("📁 Found {} Lua files to analyze", files.len());
+        }
 
         // Stage 2: Analyze files with progress reporting
         let results = self.analyze_files(files)?;

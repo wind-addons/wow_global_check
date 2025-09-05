@@ -3,7 +3,7 @@ use std::path::PathBuf;
 use serde::{Deserialize, Serialize};
 use crate::error::{Result, WowGlobalCheckError};
 
-pub use loader::load_config;
+pub use loader::{load_config, load_config_with_quiet};
 pub use validation::validate_config;
 
 mod loader;

@@ -92,9 +92,9 @@ pub mod output;
 pub mod processor;
 
 // Re-export commonly used types and functions
-pub use config::{load_config, Config};
+pub use config::{load_config, load_config_with_quiet, Config};
 pub use error::{Result, WowGlobalCheckError};
-pub use output::OutputFormatter;
+pub use output::{OutputFormatter, JsonOutput, JsonFormatter, OutputMode};
 pub use processor::{
     ProcessingPipeline, ProcessResult, Occurrence, OperationType,
     find_lua_files, output_results,

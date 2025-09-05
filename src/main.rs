@@ -1,10 +1,10 @@
 use clap::Parser;
 use std::path::Path;
 use wow_global_check::{
-    create_sample_gcignore_file, load_config, ProcessingPipeline,
-    Config, Result, WowGlobalCheckError, OutputFormatter,
+    create_sample_gcignore_file, load_config_with_quiet, ProcessingPipeline,
+    Config, Result, WowGlobalCheckError, OutputFormatter, OutputMode,
 };
-use wow_global_check::output::init_output_formatter;
+use wow_global_check::output::formatter::init_output_formatter;
 
 #[derive(Parser)]
 #[command(name = "wow_global_check")]
@@ -96,10 +96,21 @@ struct Cli {
         conflicts_with = "verbose"
     )]
     quiet: bool,
+
+    /// Output results in JSON format for CI/CD integration
+    #[arg(
+        long,
+        help = "Output results in JSON format",
+        long_help = "Output analysis results in JSON format suitable for CI/CD integration.\nThis disables colored output and progress reporting."
+    )]
+    json: bool,
 }
 
 fn main() -> Result<()> {
     let cli = Cli::parse();
+
+    // Determine if we should suppress decorative output (JSON mode or quiet mode)
+    let should_suppress_decorative = cli.json || cli.quiet;
 
     // Initialize output formatter with color support
     init_output_formatter(!cli.no_color);
@@ -108,24 +119,24 @@ fn main() -> Result<()> {
     // Validate CLI arguments before proceeding
     validate_cli_args(&cli)?;
 
-    // Display header with appropriate formatting
-    if !cli.quiet {
+    // Display header with appropriate formatting (suppress in JSON mode)
+    if !should_suppress_decorative {
         formatter.header(&format!("WoW Global Variable Checker v{}", env!("CARGO_PKG_VERSION")))
             .unwrap_or_else(|_| println!("🔍 WoW Global Variable Checker v{}", env!("CARGO_PKG_VERSION")));
     }
 
-    if cli.verbose && !cli.quiet {
+    if cli.verbose && !should_suppress_decorative {
         formatter.info(&format!("Loading configuration from: {}", cli.config))
             .unwrap_or_else(|_| println!("📋 Loading configuration from: {}", cli.config));
     }
 
     // Load and validate configuration with proper error handling
-    let config = match load_config(&cli.config) {
+    let config = match load_config_with_quiet(&cli.config, should_suppress_decorative) {
         Ok(config) => config,
         Err(e) => {
             // If default config file doesn't exist, create a default config
             if cli.config == "config.yaml" && !Path::new(&cli.config).exists() {
-                if cli.verbose && !cli.quiet {
+                if cli.verbose && !should_suppress_decorative {
                     formatter.info("No config.yaml found, using default configuration")
                         .unwrap_or_else(|_| println!("📋 No config.yaml found, using default configuration"));
                 }
@@ -146,7 +157,10 @@ fn main() -> Result<()> {
         return Ok(());
     }
 
-    run(config, cli.verbose, cli.quiet, !cli.no_color)
+    // Determine output mode based on CLI arguments
+    let output_mode = OutputMode::from_cli(cli.json, config.output.as_deref());
+    
+    run(config, cli.verbose, cli.quiet, !cli.no_color, output_mode)
 }
 
 /// Validate CLI arguments for consistency and correctness
@@ -186,7 +200,8 @@ fn validate_cli_args(cli: &Cli) -> Result<()> {
     if let Some(output) = &cli.output {
         let output_path = Path::new(output);
         if let Some(parent) = output_path.parent() {
-            if !parent.exists() {
+            // Only check if parent is not empty (not current directory)
+            if !parent.as_os_str().is_empty() && !parent.exists() {
                 return Err(WowGlobalCheckError::Config {
                     message: format!(
                         "Output directory '{}' does not exist. Please create the directory first or choose a different output path.",
@@ -197,25 +212,39 @@ fn validate_cli_args(cli: &Cli) -> Result<()> {
         }
     }
 
+    // Validate JSON mode compatibility
+    if cli.json {
+        // JSON mode is compatible with --output (writes JSON to file)
+        // JSON mode is compatible with --quiet (suppresses progress but outputs JSON)
+        // JSON mode automatically disables colors and decorative output
+        // No specific validation needed for JSON mode combinations
+    }
+
     Ok(())
 }
 
-fn run(config: Config, verbose: bool, quiet: bool, colors_enabled: bool) -> Result<()> {
-    let mut formatter = OutputFormatter::new(colors_enabled);
+fn run(config: Config, verbose: bool, quiet: bool, colors_enabled: bool, output_mode: OutputMode) -> Result<()> {
+    // In JSON mode, suppress decorative output and disable colors
+    let should_suppress_decorative = output_mode.should_suppress_decorative_output();
+    let effective_colors_enabled = colors_enabled && !should_suppress_decorative;
+    let effective_quiet = quiet || should_suppress_decorative;
+    
+    let mut formatter = OutputFormatter::new(effective_colors_enabled);
     
     // Validate configuration before processing
     config.validate().map_err(|e| WowGlobalCheckError::Config {
         message: format!("Configuration validation failed: {}", e),
     })?;
     
-    if !quiet {
+    if !effective_quiet {
         display_configuration_info(&config, verbose, &mut formatter)?;
         formatter.info(&format!("Searching for Lua files in '{}'...", config.dir_path.display()))
             .unwrap_or_else(|_| println!("🔎 Searching for Lua files in '{}'...", config.dir_path.display()));
     }
     
     // Create and run the processing pipeline with appropriate progress reporting
-    let pipeline = if quiet {
+    // In JSON mode, always use quiet progress to avoid interfering with JSON output
+    let pipeline = if effective_quiet {
         ProcessingPipeline::with_quiet_progress(config.clone())
     } else {
         ProcessingPipeline::new(config.clone())
@@ -224,7 +253,10 @@ fn run(config: Config, verbose: bool, quiet: bool, colors_enabled: bool) -> Resu
     let results = match pipeline.run() {
         Ok(results) => results,
         Err(e) => {
-            if !quiet {
+            // In JSON mode, errors should go to stderr
+            if should_suppress_decorative {
+                eprintln!("Error: {}", e);
+            } else if !effective_quiet {
                 formatter.error(&format!("Analysis failed: {}", e))
                     .unwrap_or_else(|_| eprintln!("❌ Analysis failed: {}", e));
             }
@@ -232,10 +264,10 @@ fn run(config: Config, verbose: bool, quiet: bool, colors_enabled: bool) -> Resu
         }
     };
 
-    // Output results using the appropriate method
-    output_analysis_results(&results, &config, &mut formatter, quiet)?;
+    // Output results using the appropriate method based on output mode
+    output_analysis_results(&results, &config, &mut formatter, effective_quiet, &output_mode)?;
     
-    if !quiet {
+    if !effective_quiet {
         display_completion_summary(&results, verbose, &mut formatter)?;
     }
     
@@ -273,11 +305,23 @@ fn output_analysis_results(
     results: &[wow_global_check::ProcessResult], 
     config: &Config, 
     formatter: &mut OutputFormatter,
-    _quiet: bool
+    _quiet: bool,
+    output_mode: &OutputMode
 ) -> Result<()> {
-    // Use the enhanced formatter for both console and file output
-    use wow_global_check::processor::output::output_results_with_formatter;
-    output_results_with_formatter(results, config, formatter)?;
+    match output_mode {
+        OutputMode::Json => {
+            // Use JsonFormatter for JSON output
+            use wow_global_check::JsonFormatter;
+            let json_formatter = JsonFormatter::new(output_mode.clone());
+            let json_output = json_formatter.format_results(results, config)?;
+            json_formatter.output_json(&json_output, config)?;
+        },
+        OutputMode::Console | OutputMode::File => {
+            // Use the enhanced formatter for both console and file output
+            use wow_global_check::processor::output::output_results_with_formatter;
+            output_results_with_formatter(results, config, formatter)?;
+        }
+    }
     
     Ok(())
 }

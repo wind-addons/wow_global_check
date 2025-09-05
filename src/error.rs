@@ -87,6 +87,10 @@ pub enum WowGlobalCheckError {
     #[error("❌ Progress Display Error: {0}\n💡 This is likely an internal error.")]
     ProgressTemplate(#[from] indicatif::style::TemplateError),
 
+    /// JSON serialization errors
+    #[error("❌ JSON Serialization Error: {message}\n💡 This is likely an internal error with data formatting.")]
+    JsonSerialization { message: String },
+
     /// Anyhow errors for backward compatibility
     #[error("❌ Error: {0}")]
     Anyhow(#[from] anyhow::Error),
