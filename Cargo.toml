@@ -1,0 +1,44 @@
+[package]
+name = "wow_global_check"
+version = "0.1.0"
+edition = "2021"
+description = "A high-performance tool for analyzing Lua files in World of Warcraft addons to identify global variable usage patterns"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/wind-addons/wow_global_check"
+keywords = ["wow", "lua", "addon", "analysis", "performance"]
+categories = ["command-line-utilities", "development-tools"]
+
+[dependencies]
+# Core functionality
+clap = { version = "4.0", features = ["derive"] }
+anyhow = "1.0"
+thiserror = "1.0"
+regex = "1.10"
+
+# File operations
+walkdir = "2.4"
+memmap2 = "0.9"
+globset = "0.4"
+
+# Configuration
+serde = { version = "1.0", features = ["derive"] }
+serde_yaml = "0.9"
+
+# Performance
+rayon = "1.8"
+
+# Output formatting
+chrono = { version = "0.4", default-features = false, features = ["clock"] }
+indicatif = "0.17"
+termcolor = "1.4"
+
+[dev-dependencies]
+tempfile = "3.8"
+
+[lib]
+name = "wow_global_check"
+path = "src/lib.rs"
+
+[[bin]]
+name = "wow_global_check"
+path = "src/main.rs"

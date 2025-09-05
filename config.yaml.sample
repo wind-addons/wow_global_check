@@ -1,0 +1,7 @@
+dir: "E:/World of Warcraft/Addons/ElvUI_WindTools"
+output: "E:/World of Warcraft/Addons/ElvUI_WindTools/check.txt"
+lua_root_dir: "E:/World of Warcraft/Addons/WindToolsScripts/lua"
+concurrency: 30
+ignores:
+  - "Libraries/"
+  - "*_test.lua"
