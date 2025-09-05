@@ -1,0 +1,139 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://github.com/wind-addons/wow_global_check/schema/output.json",
+  "title": "WoW Global Check JSON Output Schema",
+  "description": "JSON schema for WoW Global Check tool output format",
+  "type": "object",
+  "required": ["version", "tool", "timestamp", "summary", "issues"],
+  "properties": {
+    "version": {
+      "type": "string",
+      "description": "Schema version for backward compatibility",
+      "pattern": "^\\d+\\.\\d+\\.\\d+$",
+      "example": "1.0.0"
+    },
+    "tool": {
+      "type": "object",
+      "description": "Information about the tool that generated this output",
+      "required": ["name", "version"],
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Name of the tool",
+          "const": "wow_global_check"
+        },
+        "version": {
+          "type": "string",
+          "description": "Version of the tool",
+          "pattern": "^\\d+\\.\\d+\\.\\d+.*$"
+        }
+      }
+    },
+    "timestamp": {
+      "type": "string",
+      "description": "Analysis timestamp in ISO 8601 format",
+      "format": "date-time"
+    },
+    "summary": {
+      "type": "object",
+      "description": "Summary statistics of the analysis",
+      "required": ["total_files", "total_issues", "files_with_issues"],
+      "properties": {
+        "total_files": {
+          "type": "integer",
+          "description": "Total number of files analyzed",
+          "minimum": 0
+        },
+        "total_issues": {
+          "type": "integer",
+          "description": "Total number of issues found",
+          "minimum": 0
+        },
+        "files_with_issues": {
+          "type": "integer",
+          "description": "Number of files that contain issues",
+          "minimum": 0
+        }
+      }
+    },
+    "issues": {
+      "type": "array",
+      "description": "List of detected issues (global variable usages)",
+      "items": {
+        "type": "object",
+        "required": ["ruleId", "severity", "message", "file", "locations", "metadata"],
+        "properties": {
+          "ruleId": {
+            "type": "string",
+            "description": "Rule identifier for the type of issue",
+            "const": "global-variable-usage"
+          },
+          "severity": {
+            "type": "string",
+            "description": "Severity level of the issue",
+            "enum": ["warning", "error", "info"]
+          },
+          "message": {
+            "type": "string",
+            "description": "Human-readable message describing the issue"
+          },
+          "file": {
+            "type": "string",
+            "description": "File path where the issue was found (relative path with forward slashes)"
+          },
+          "locations": {
+            "type": "array",
+            "description": "List of specific locations where the global variable was accessed",
+            "items": {
+              "type": "object",
+              "required": ["line", "column", "operation"],
+              "properties": {
+                "line": {
+                  "type": "integer",
+                  "description": "Line number (1-based)",
+                  "minimum": 1
+                },
+                "column": {
+                  "type": "integer",
+                  "description": "Column number (1-based)",
+                  "minimum": 1
+                },
+                "operation": {
+                  "type": "string",
+                  "description": "Type of operation",
+                  "enum": ["get", "set"]
+                }
+              }
+            }
+          },
+          "metadata": {
+            "type": "object",
+            "description": "Additional metadata about the global variable usage",
+            "required": ["global_name", "total_occurrences", "read_count", "write_count"],
+            "properties": {
+              "global_name": {
+                "type": "string",
+                "description": "Name of the global variable"
+              },
+              "total_occurrences": {
+                "type": "integer",
+                "description": "Total number of occurrences in the file",
+                "minimum": 1
+              },
+              "read_count": {
+                "type": "integer",
+                "description": "Number of read operations",
+                "minimum": 0
+              },
+              "write_count": {
+                "type": "integer",
+                "description": "Number of write operations",
+                "minimum": 0
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

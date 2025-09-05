@@ -130,6 +130,7 @@ OPTIONS:
     -j, --concurrency <NUM>    Number of parallel workers
     -v, --verbose              Show detailed progress information
     -q, --quiet               Suppress progress output
+    --json                    Output results in JSON format for CI/CD integration
     --strict                  Exit with error code if globals found
     --create-config           Generate a sample configuration file
     --create-gcignore         Generate a sample .gcignore file
